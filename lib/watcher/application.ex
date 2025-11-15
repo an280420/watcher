@@ -10,9 +10,12 @@ defmodule Watcher.Application do
     children = [
       # Starts a worker by calling: Watcher.Worker.start_link(arg)
       # {Watcher.Worker, arg}
-      Supervisor.child_spec({Watcher.Worker, "https://google.com"}, id: :google_worker),
-      Supervisor.child_spec({Watcher.Worker, "https://github.com"}, id: :github_worker),
-      Supervisor.child_spec({Watcher.Worker, "https://elixir-lang.org"}, id: :elixir_worker)
+
+      # Supervisor.child_spec({Watcher.Worker, "https://google.com"}, id: :google_worker),
+      # Supervisor.child_spec({Watcher.Worker, "https://github.com"}, id: :github_worker),
+      # Supervisor.child_spec({Watcher.Worker, "https://elixir-lang.org"}, id: :elixir_worker)
+
+      {DynamicSupervisor, strategy: :one_for_one, name: Watcher.DynamicSupervisor}
     ]
 
     # See https://hexdocs.pm/elixir/Supervisor.html

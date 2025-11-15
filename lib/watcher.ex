@@ -15,4 +15,8 @@ defmodule Watcher do
   def hello do
     :world
   end
+
+  def watch(url) do
+    DynamicSupervisor.start_child(Watcher.DynamicSupervisor, {Watcher.Worker, url})
+  end
 end
