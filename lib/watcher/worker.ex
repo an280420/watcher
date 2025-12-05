@@ -2,32 +2,45 @@ defmodule Watcher.Worker do
   use GenServer
   require Logger
 
-  # Client API
+  # --- Client API ---
+
   def start_link(url) do
     GenServer.start_link(__MODULE__, url)
   end
 
-  # Server Callbacks
+  def get_stats(pid) do
+    GenServer.call(pid, :get_stats)
+  end
+
+  # --- Server Callbacks ---
+
   @impl true
   def init(url) do
-    # start checking after run
+    state = %{url: url, fail_count: 0}
     send(self(), :check)
-    {:ok, url}
+    {:ok, state}
   end
 
   @impl true
-  def handle_info(:check, url) do
-    case Req.get(url) do
+  def handle_call(:get_stats, _from, state) do
+    {:reply, state, state}
+  end
+
+  # сhecking site logic
+  @impl true
+  def handle_info(:check, state) do
+    new_state = case Req.get(state.url, retry: false, receive_timeout: 2000) do
       {:ok, %{status: 200}} ->
-        Logger.info("✅ #{url} is UP")
-      {:ok, %{status: status}} ->
-        Logger.warning("⚠️ #{url} returned status #{status}")
-      {:error, _reason} ->
-        Logger.error("❌ #{url} is DOWN")
+        Logger.info("✅ #{state.url} is UP")
+        state
+      _error ->
+        new_count = state.fail_count + 1
+        Logger.error("❌ #{state.url} is DOWN (Fails: #{new_count})")
+        %{state | fail_count: new_count}
     end
 
-    # schedule checking after 10 sec
+    # restart after 10sec
     Process.send_after(self(), :check, 10_000)
-    {:noreply, url}
+    {:noreply, new_state}
   end
 end
