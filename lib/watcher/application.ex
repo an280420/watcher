@@ -5,10 +5,7 @@ defmodule Watcher.Application do
   @impl true
   def start(_type, _args) do
     children = [
-      # 1. rubn dynamicSupV
       {DynamicSupervisor, strategy: :one_for_one, name: Watcher.DynamicSupervisor},
-
-      # 2. monitor
       {Watcher.Display, []}
     ]
 
